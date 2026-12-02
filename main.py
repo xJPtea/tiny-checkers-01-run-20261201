@@ -19,7 +19,7 @@ C=[]
 for i in range(32):
  r,f=i//4,(i%4)*2+i//4%2;C.append(max(0,5-int(abs(r-3.5)+abs(f-3.5))))
 class X(Exception):pass
-ND=[0];BD=25000;TT={};DD=[0];KL=[[0,0] for _ in range(16)];HS={}
+ND=[0];BD=30000;TT={};DD=[0];KL=[[0,0] for _ in range(16)];HS={}
 def bd(p):
  v={'b':1,'B':2,'w':-1,'W':-2,'.':0};return [v[c] for c in p.split()[0]]
 def jp(B,s,i,p,pa,ca,o):
@@ -51,38 +51,39 @@ def do(B,m,s):
 def un(B,m,s,u):
  p,cs=u;B[m[0][-1]]=0;B[m[0][0]]=p
  for c,v in zip(m[1],cs):B[c]=v
-def ev(B,s):
+def ev(B,s,c):
  t=0;n=0;m=0
  for i,p in enumerate(B):
   if p:
    n+=1
-   if p>0:m+=100 if p==1 else 300;t+=A[i//4] if p==1 else C[i]
-   else:m-=100 if p==-1 else 300;t-=A[7-i//4] if p==-1 else C[i]
+   if p>0:m+=100 if p==1 else 130;t+=A[i//4] if p==1 else C[i]
+   else:m-=100 if p==-1 else 130;t-=A[7-i//4] if p==-1 else C[i]
  e=m+t
  if n<=8:e+=e//8
+ e-=e*c//40
  return e*s
 def od(B,s,ms,kl=()):
  ms.sort(key=lambda m:-(sum(100 if abs(B[c])==1 else 300 for c in m[1])+(500 if B[m[0][0]]==s and m[0][-1]//4==(7 if s>0 else 0) else 0)+(400 if m[0][0]*32+m[0][-1] in kl else 0)+min(HS.get(m[0][0]*32+m[0][-1],0),200)))
-def qs(B,s,a,b):
+def qs(B,s,a,b,c):
  ND[0]+=1
  if ND[0]>BD:raise X
  ms=gn(B,s)
  if not ms:return-9999
- st=ev(B,s)
+ st=ev(B,s,c)
  if st>=b:return b
  if st>a:a=st
  if not ms[0][1]:return a
  od(B,s,ms)
  for m in ms:
-  u=do(B,m,s);v=-qs(B,-s,-b,-a);un(B,m,s,u)
+  u=do(B,m,s);v=-qs(B,-s,-b,-a,0 if m[1] else c+1);un(B,m,s,u)
   if v>=b:return b
   if v>a:a=v
  return a
-def sr(B,s,d,a,b,pl):
+def sr(B,s,d,a,b,pl,c):
  ND[0]+=1
  if ND[0]>BD:raise X
- if d<=0:return qs(B,s,a,b)
- k=(tuple(B),s,d);e=TT.get(k)
+ if d<=0:return qs(B,s,a,b,c)
+ k=(tuple(B),s,d,c);e=TT.get(k)
  if e:
   f,v,mv=e
   if f==0:return v
@@ -94,7 +95,7 @@ def sr(B,s,d,a,b,pl):
  if e and e[2] in ms:ms.remove(e[2]);ms.insert(0,e[2])
  be=-10**9;bm=ms[0];ao=a
  for m in ms:
-  u=do(B,m,s);v=-sr(B,-s,d-1,-b,-a,pl+1);un(B,m,s,u)
+  u=do(B,m,s);v=-sr(B,-s,d-1,-b,-a,pl+1,0 if m[1] else c+1);un(B,m,s,u)
   if v>be:be=v;bm=m
   if v>a:a=v
   if a>=b:
@@ -104,14 +105,14 @@ def sr(B,s,d,a,b,pl):
    break
  TT[k]=(1 if be>=b else 2 if be<=ao else 0,be,bm)
  return be
-def rt(B,s,d):
+def rt(B,s,d,c):
  a=-10**9;bv=-10**9;bm=None;ms=gn(B,s);od(B,s,ms,(KL[1][0],KL[1][1]))
  for m in ms:
-  u=do(B,m,s);v=-sr(B,-s,d-1,-10**9,-a,1);un(B,m,s,u)
+  u=do(B,m,s);v=-sr(B,-s,d-1,-10**9,-a,1,c);un(B,m,s,u)
   if v>bv:bv=v;bm=m
   if v>a:a=v
  return bv,bm
-def ch(B,s,lg):
+def ch(B,s,lg,c=0):
  ms=gn(B,s)
  if not ms:return lg[0]
  if len(ms)==1:return "".join(SQ[i] for i in ms[0][0])
@@ -120,7 +121,7 @@ def ch(B,s,lg):
  be=ms[0]
  for d in range(1,11):
   try:
-   v,bm=rt(B,s,d);be=bm;DD[0]=d
+   v,bm=rt(B,s,d,c);be=bm;DD[0]=d
   except X:break
  return "".join(SQ[i] for i in be[0])
 def post(p,b):
@@ -135,7 +136,7 @@ if __name__=="__main__":
   g=post("/game",{})
   if g.get("status")=="done":break
   while g.get("status")=="your_move":
-   B=bd(g["position"]);s=1 if g["position"].split()[1]=="b" else -1
-   lg=g["legal_moves"];mv=ch(B,s,lg)
+   p=g["position"].split();B=bd(g["position"]);s=1 if p[1]=="b" else -1
+   lg=g["legal_moves"];mv=ch(B,s,lg,int(p[2]))
    if mv not in lg:mv=lg[0]
    g=post("/move",{"game":g["game"],"move":mv})
